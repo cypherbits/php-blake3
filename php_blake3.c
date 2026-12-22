@@ -3,6 +3,7 @@
 #endif
 
 #include "php.h"
+#include "ext/hash/php_hash.h"
 #include "ext/standard/info.h"
 #include "blake3.h"
 #include "php_blake3.h"
@@ -10,8 +11,6 @@
 #if PHP_VERSION_ID >= 80600
 #define blake3_bin2hex zend_bin2hex
 #else
-#include "ext/hash/php_hash.h"
-
 static inline void blake3_bin2hex(char *out, const unsigned char *in, size_t in_len)
 {
     php_hash_bin2hex(out, in, in_len);
@@ -39,14 +38,58 @@ static const zend_function_entry blake3_functions[] = {
     PHP_FE_END
 };
 
+static void blake3_hash_init(void *context, HashTable *args)
+{
+    (void) args;
+    blake3_hasher_init((blake3_hasher *) context);
+}
+
+static void blake3_hash_update(void *context, const unsigned char *buf, size_t count)
+{
+    blake3_hasher_update((blake3_hasher *) context, buf, count);
+}
+
+static void blake3_hash_final(unsigned char *digest, void *context)
+{
+    blake3_hasher_finalize((const blake3_hasher *) context, digest, BLAKE3_OUT_LEN);
+}
+
+static const php_hash_ops php_blake3_hash_ops = {
+    "blake3",
+    blake3_hash_init,
+    blake3_hash_update,
+    blake3_hash_final,
+    php_hash_copy,
+    NULL,
+    NULL,
+    NULL,
+    BLAKE3_OUT_LEN,
+    BLAKE3_BLOCK_LEN,
+    sizeof(blake3_hasher),
+    1,
+#if PHP_VERSION_ID >= 80400
+    0,
+#endif
+};
+
+static const zend_module_dep blake3_deps[] = {
+    ZEND_MOD_REQUIRED("hash")
+    ZEND_MOD_END
+};
+
 PHP_MINIT_FUNCTION(blake3)
 {
+    (void) type;
+    (void) module_number;
     REGISTER_LONG_CONSTANT("BLAKE3_OUT_LEN", BLAKE3_OUT_LEN, CONST_PERSISTENT);
+    php_hash_register_algo("blake3", &php_blake3_hash_ops);
     return SUCCESS;
 }
 
 zend_module_entry blake3_module_entry = {
-    STANDARD_MODULE_HEADER,
+    STANDARD_MODULE_HEADER_EX,
+    NULL,
+    blake3_deps,
     PHP_BLAKE3_NAME,
     blake3_functions,
     PHP_MINIT(blake3),
@@ -133,7 +176,7 @@ PHP_FUNCTION(blake3_file)
     }
 
     unsigned char *hash = emalloc(BLAKE3_OUT_LEN);
-    char buf[1024];
+    char buf[8192];
     ssize_t n;
     blake3_hasher hasher;
 
