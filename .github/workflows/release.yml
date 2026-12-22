@@ -27,9 +27,12 @@ jobs:
           - { php: '8.4', arch: arm64, distro: '24.04', os: ubuntu-24.04-arm }
           - { php: '8.5', arch: amd64, distro: '24.04', os: ubuntu-24.04 }
           - { php: '8.5', arch: arm64, distro: '24.04', os: ubuntu-24.04-arm }
-          # Stock Ubuntu 26.04 repos only ship PHP 8.5
           - { php: '8.5', arch: amd64, distro: '26.04', os: ubuntu-26.04 }
           - { php: '8.5', arch: arm64, distro: '26.04', os: ubuntu-26.04-arm }
+          - { php: '8.6', arch: amd64, distro: '24.04', os: ubuntu-24.04 }
+          - { php: '8.6', arch: arm64, distro: '24.04', os: ubuntu-24.04-arm }
+          - { php: '8.6', arch: amd64, distro: '26.04', os: ubuntu-26.04 }
+          - { php: '8.6', arch: arm64, distro: '26.04', os: ubuntu-26.04-arm }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -68,8 +71,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y software-properties-common lsb-release ca-certificates curl git build-essential autoconf automake libtool pkg-config dpkg-dev
-          # Stock Ubuntu 26.04 already ships PHP 8.5; the PPA is only needed on 24.04
-          if [ "${{ matrix.distro }}" = "24.04" ]; then sudo add-apt-repository -y ppa:ondrej/php; fi
+          # Use the ondrej/php PPA on every Ubuntu release so all supported PHP
+          # minors (including 8.6) and their latest patch releases are available.
+          sudo add-apt-repository -y ppa:ondrej/php
           sudo apt-get update
           sudo apt-get install -y php${{ matrix.php }} php${{ matrix.php }}-dev
 

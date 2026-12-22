@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        php: [ '8.3', '8.4', '8.5' ]
+        php: [ '8.3', '8.4', '8.5', '8.6' ]
     name: PHP ${{ matrix.php }} build & test
     steps:
       - uses: actions/checkout@v4
@@ -52,4 +52,25 @@ jobs:
           PHPT_ADD_EXTENSION: 1
         run: |
           for f in tests/*.phpt; do php -d extension=blake3 .github/phpt_runner.php "$f" || exit 1; done
+
+  build-test-windows:
+    name: Windows PHP ${{ matrix.php }} build & test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', os: windows-2022 }
+          - { php: '8.4', os: windows-2022 }
+          - { php: '8.5', os: windows-2022 }
+          - { php: '8.6', os: windows-2025-vs2026 }
+    steps:
+      - name: Build extension and run PHPT tests
+        uses: php/php-windows-builder/extension@v1
+        with:
+          php-version: ${{ matrix.php }}
+          arch: x64
+          ts: nts
+          args: --enable-blake3
+          run-tests: true
 
