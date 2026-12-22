@@ -79,6 +79,8 @@ static const zend_module_dep blake3_deps[] = {
 
 PHP_MINIT_FUNCTION(blake3)
 {
+    (void) type;
+    (void) module_number;
     REGISTER_LONG_CONSTANT("BLAKE3_OUT_LEN", BLAKE3_OUT_LEN, CONST_PERSISTENT);
     php_hash_register_algo("blake3", &php_blake3_hash_ops);
     return SUCCESS;
