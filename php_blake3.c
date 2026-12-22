@@ -21,16 +21,16 @@ static inline void blake3_bin2hex(char *out, const unsigned char *in, size_t in_
 #define PHP_BLAKE3_NAME "BLAKE3"
 #define PHP_BLAKE3_VERSION "0.1.0"
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_blake3, 0, 0, 1)
-	ZEND_ARG_INFO(0, str)
-	ZEND_ARG_INFO(0, outputSize)
-	ZEND_ARG_INFO(0, key)
-    ZEND_ARG_INFO(0, rawOutput)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_blake3, 0, 1, IS_STRING, 0)
+    ZEND_ARG_TYPE_INFO(0, str, IS_STRING, 0)
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, outputSize, IS_LONG, 0, "32")
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, key, IS_STRING, 1, "null")
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, rawOutput, _IS_BOOL, 0, "false")
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_blake3_file, 0, 0, 1)
-	ZEND_ARG_INFO(0, filename)
-    ZEND_ARG_INFO(0, rawOutput)
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_MASK_EX(arginfo_blake3_file, 0, 1, MAY_BE_STRING | MAY_BE_FALSE)
+    ZEND_ARG_TYPE_INFO(0, filename, IS_STRING, 0)
+    ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, rawOutput, _IS_BOOL, 0, "false")
 ZEND_END_ARG_INFO()
 
 static const zend_function_entry blake3_functions[] = {
@@ -62,136 +62,93 @@ zend_module_entry blake3_module_entry = {
 ZEND_GET_MODULE(blake3)
 #endif
 
-PHP_FUNCTION(blake3)
+static void blake3_return_hash(zval *return_value, const unsigned char *hash,
+                               size_t hash_len, bool raw_output)
 {
-#if ZEND_MODULE_API_NO >= 20151012
-    zend_long hashByteLength = BLAKE3_OUT_LEN;
-    size_t dataByteLength;
-    size_t keyLength = 0;
-#else
-    long hashByteLength = BLAKE3_OUT_LEN;
-    int dataByteLength;
-    int keyLength = 0;
-#endif
-    unsigned char *data;
-    unsigned char *key;
-    zend_bool rawOutput = 0;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "s|lsb", &data, &dataByteLength, &hashByteLength, &key, &keyLength, &rawOutput) == FAILURE) {
+    if (raw_output) {
+        ZVAL_STRINGL(return_value, (const char *) hash, hash_len);
         return;
     }
 
-    zend_bool hasError = 0;
+    zend_string *hex = zend_string_alloc(hash_len * 2, 0);
+    blake3_bin2hex(ZSTR_VAL(hex), hash, hash_len);
+    ZSTR_VAL(hex)[hash_len * 2] = '\0';
+    ZVAL_NEW_STR(return_value, hex);
+}
 
-    if (hashByteLength < 1) {
-        hasError = 1;
-        zend_error(E_ERROR, "BLAKE3 output length cannot be zero");
+PHP_FUNCTION(blake3)
+{
+    char *data;
+    size_t data_len;
+    zend_long output_len = BLAKE3_OUT_LEN;
+    char *key = NULL;
+    size_t key_len = 0;
+    bool raw_output = false;
+
+    ZEND_PARSE_PARAMETERS_START(1, 4)
+        Z_PARAM_STRING(data, data_len)
+        Z_PARAM_OPTIONAL
+        Z_PARAM_LONG(output_len)
+        Z_PARAM_STRING_OR_NULL(key, key_len)
+        Z_PARAM_BOOL(raw_output)
+    ZEND_PARSE_PARAMETERS_END();
+
+    if (output_len < 1) {
+        zend_argument_value_error(2, "must be greater than 0");
+        RETURN_THROWS();
     }
 
-    if (keyLength > 0 && keyLength != BLAKE3_KEY_LEN) {
-        hasError = 1;
-        zend_error(E_ERROR, "BLAKE3 key length MUST be 32 bytes");
+    if (key_len != 0 && key_len != BLAKE3_KEY_LEN) {
+        zend_argument_value_error(3, "must be exactly %d bytes long", BLAKE3_KEY_LEN);
+        RETURN_THROWS();
     }
 
-    if (hasError) {
-        RETURN_FALSE;
-    }
-
-    char* hashOutput = (unsigned char*) emalloc(hashByteLength);
-
-    int result = blake3(hashOutput, hashByteLength, data, dataByteLength, key, keyLength);
-
+    unsigned char *hash = emalloc((size_t) output_len);
+    int result = blake3(hash, (size_t) output_len, data, data_len, key, key_len);
     if (result != 0) {
-        zend_error(E_ERROR, "Error generating BLAKE3 hash");
-        efree(hashOutput);
-        RETURN_FALSE;
+        efree(hash);
+        zend_value_error("Failed to generate BLAKE3 hash");
+        RETURN_THROWS();
     }
 
-    if (rawOutput) {
-#if ZEND_MODULE_API_NO >= 20151012
-         RETVAL_STRINGL(hashOutput, hashByteLength);
-#else
-         RETVAL_STRINGL(hashOutput, hashByteLength, 1);
-#endif
-    } else {
-        char* hex = (char*) emalloc(hashByteLength * 2 + 1);
-        blake3_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
-        hex[hashByteLength * 2] = '\0';
-
-#if ZEND_MODULE_API_NO >= 20151012
-        RETVAL_STRING(hex);
-#else
-        RETVAL_STRING(hex,1);
-#endif
-
-        efree(hex);
-    }
-
-    efree(hashOutput);
+    blake3_return_hash(return_value, hash, (size_t) output_len, raw_output);
+    efree(hash);
 }
 
 PHP_FUNCTION(blake3_file)
 {
-#if ZEND_MODULE_API_NO >= 20151012
-    zend_long hashByteLength = BLAKE3_OUT_LEN;
-    size_t dataByteLength;
-#else
-    long hashByteLength = BLAKE3_OUT_LEN;
-    int dataByteLength;
-#endif
+    char *filename;
+    size_t filename_len;
+    bool raw_output = false;
 
-    char          *data;
-    int           rawOutput = 0;
+    ZEND_PARSE_PARAMETERS_START(1, 2)
+        Z_PARAM_PATH(filename, filename_len)
+        Z_PARAM_OPTIONAL
+        Z_PARAM_BOOL(raw_output)
+    ZEND_PARSE_PARAMETERS_END();
 
-    php_stream    *stream;
-    int           n;
-    unsigned char buf[1024];
-
-    blake3_hasher hasher;
-
-    if (zend_parse_parameters(ZEND_NUM_ARGS(), "p|b", &data, &dataByteLength, &rawOutput) == FAILURE) {
-        return;
-    }
-
-    stream = php_stream_open_wrapper(data, "rb", REPORT_ERRORS, NULL);
+    php_stream *stream = php_stream_open_wrapper(filename, "rb", REPORT_ERRORS, NULL);
     if (!stream) {
         RETURN_FALSE;
     }
 
-    char* hashOutput = (char*) emalloc(hashByteLength);
+    unsigned char *hash = emalloc(BLAKE3_OUT_LEN);
+    char buf[1024];
+    ssize_t n;
+    blake3_hasher hasher;
 
     blake3_hasher_init(&hasher);
-
     while ((n = php_stream_read(stream, buf, sizeof(buf))) > 0) {
-        blake3_hasher_update(&hasher, (const uint8_t *)buf, n);
+        blake3_hasher_update(&hasher, (const uint8_t *) buf, (size_t) n);
     }
-
-    blake3_hasher_finalize(&hasher, hashOutput, hashByteLength);
-
     php_stream_close(stream);
 
-    if (n<0) {
-        efree(hashOutput);
+    if (n < 0) {
+        efree(hash);
         RETURN_FALSE;
     }
 
-    if (rawOutput) {
-#if ZEND_MODULE_API_NO >= 20151012
-        RETVAL_STRINGL(hashOutput, hashByteLength);
-#else
-        RETVAL_STRINGL(hashOutput, hashByteLength, 1);
-#endif
-    } else {
-        char* hex = (char*) emalloc(hashByteLength * 2 + 1);
-        blake3_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
-        hex[hashByteLength * 2] = '\0';
-#if ZEND_MODULE_API_NO >= 20151012
-        RETVAL_STRING(hex);
-#else
-        RETVAL_STRING(hex,1);
-#endif
-        efree(hex);
-    }
-
-    efree(hashOutput);
+    blake3_hasher_finalize(&hasher, hash, BLAKE3_OUT_LEN);
+    blake3_return_hash(return_value, hash, BLAKE3_OUT_LEN, raw_output);
+    efree(hash);
 }
