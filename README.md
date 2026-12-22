@@ -29,6 +29,8 @@ You may need to restart your web server to load the extension.
 
 On Windows, build the extension with the PHP SDK (`phpize`, `configure --enable-blake3`, `nmake`). The Windows build currently uses the portable C implementation (SIMD paths are disabled).
 
+Prebuilt Windows DLLs for PHP 8.3-8.6 (x64, NTS) are published on the GitHub Releases page as `blake3-windows-php<version>-nts-x64.zip`. Extract `php_blake3.dll` into PHP's `ext` directory and add `extension=blake3` to `php.ini`.
+
 
 Usage
 ----

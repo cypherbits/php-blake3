@@ -135,11 +135,55 @@ jobs:
             php-blake3_*_php${{ matrix.php }}_${{ matrix.arch }}.deb
           if-no-files-found: error
 
+  build-windows:
+    name: Build Windows extension for PHP ${{ matrix.php }} (x64-nts)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.3', os: windows-2022 }
+          - { php: '8.4', os: windows-2022 }
+          - { php: '8.5', os: windows-2022 }
+          - { php: '8.6', os: windows-2025-vs2026 }
+    steps:
+      - name: Build extension and run PHPT tests
+        uses: php/php-windows-builder/extension@v1
+        with:
+          php-version: ${{ matrix.php }}
+          arch: x64
+          ts: nts
+          args: --enable-blake3
+          run-tests: true
+
+      - name: Package Windows release artifact
+        shell: pwsh
+        run: ./.github/scripts/package-windows-release.ps1 -PhpVersion '${{ matrix.php }}' -SourceDir artifacts -OutputDir windows-release
+
+      - name: Upload Windows release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: blake3-windows-php${{ matrix.php }}-nts-x64
+          path: windows-release/blake3-windows-php${{ matrix.php }}-nts-x64.zip
+          if-no-files-found: error
+
   release:
     name: Publish GitHub Release
     runs-on: ubuntu-24.04
-    needs: build
+    needs: [build, build-windows]
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Generate release notes
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: bash .github/scripts/generate-release-notes.sh "${TAG}" "${RUNNER_TEMP}/release-notes.md"
+
       - name: Download all build artifacts
         uses: actions/download-artifact@v4
         with:
@@ -153,6 +197,7 @@ jobs:
         with:
           tag_name: ${{ needs.build.outputs.tag }}
           name: ${{ needs.build.outputs.tag }}
+          body_path: ${{ runner.temp }}/release-notes.md
           draft: false
           prerelease: false
           files: |
@@ -160,5 +205,6 @@ jobs:
             artifacts/**/blake3-*-php*-arm64.so
             artifacts/**/php-blake3_*_php*_amd64.deb
             artifacts/**/php-blake3_*_php*_arm64.deb
+            artifacts/**/blake3-windows-php*-nts-x64.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
