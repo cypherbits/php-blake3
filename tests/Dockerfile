@@ -3,7 +3,7 @@ FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install PHP 8.5 (from ondrej/php PPA, not in stock Ubuntu 24.04),
+# Install PHP 8.6 (from ondrej/php PPA, not in stock Ubuntu 24.04),
 # plus build tooling and dev headers to compile the extension and run PHPT
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -13,7 +13,7 @@ RUN apt-get update \
     && add-apt-repository -y ppa:ondrej/php \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
-       php8.5 php8.5-cli php8.5-dev \
+       php8.6 php8.6-cli php8.6-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy the full repository into the container build context
@@ -27,7 +27,7 @@ RUN phpize \
     && make install
 
 # Enable the extension once (avoid double load when using -d extension also)
-RUN echo "extension=blake3.so" > /etc/php/8.5/cli/conf.d/50-blake3.ini \
+RUN echo "extension=blake3.so" > /etc/php/8.6/cli/conf.d/50-blake3.ini \
     && php -m | grep -i blake3 || (echo "blake3 not loaded" && exit 1)
 
 # Entry script: prefer system run-tests.php, fallback to custom runner

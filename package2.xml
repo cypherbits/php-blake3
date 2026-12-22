@@ -10,7 +10,7 @@
     <summary>PHP extension</summary>
     <description>BLAKE3 is an improved and faster version of BLAKE2.
 
-This extension uses the official BLAKE3 C implementation, thus is single-threaded, but still faster than SHA256 or SHA512 on benchmark (PHP 7.4).</description>
+This extension uses the official BLAKE3 C implementation.</description>
     <lead>
         <name>cypherbits</name>
         <user>cypherbits</user>
@@ -26,7 +26,7 @@ This extension uses the official BLAKE3 C implementation, thus is single-threade
         <release>stable</release>
         <api>stable</api>
     </stability>
-    <license filesource="LICENSE">PHP</license>
+    <license filesource="LICENSE">MIT</license>
     <notes>-</notes>
     <contents>
         <dir name="/">
@@ -62,7 +62,8 @@ This extension uses the official BLAKE3 C implementation, thus is single-threade
     <dependencies>
         <required>
             <php>
-                <min>7.0.0</min>
+                <min>8.3.0</min>
+                <max>8.6.99</max>
             </php>
             <pearinstaller>
                 <min>1.4.0</min>
