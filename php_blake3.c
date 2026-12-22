@@ -174,7 +174,7 @@ PHP_FUNCTION(blake3_file)
     }
 
     unsigned char *hash = emalloc(BLAKE3_OUT_LEN);
-    char buf[1024];
+    char buf[8192];
     ssize_t n;
     blake3_hasher hasher;
 
