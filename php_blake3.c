@@ -21,9 +21,6 @@ static inline void blake3_bin2hex(char *out, const unsigned char *in, size_t in_
 #define PHP_BLAKE3_NAME "BLAKE3"
 #define PHP_BLAKE3_VERSION "0.1.0"
 
-ZEND_BEGIN_ARG_INFO_EX(arginfo_void, 0, 0, 0)
-ZEND_END_ARG_INFO()
-
 ZEND_BEGIN_ARG_INFO_EX(arginfo_blake3, 0, 0, 1)
 	ZEND_ARG_INFO(0, str)
 	ZEND_ARG_INFO(0, outputSize)
@@ -36,21 +33,20 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_blake3_file, 0, 0, 1)
     ZEND_ARG_INFO(0, rawOutput)
 ZEND_END_ARG_INFO()
 
-zend_function_entry blake3_functions[] = {
+static const zend_function_entry blake3_functions[] = {
     PHP_FE(blake3, arginfo_blake3)
     PHP_FE(blake3_file, arginfo_blake3_file)
-    {NULL, NULL, NULL}
+    PHP_FE_END
 };
 
-PHP_MINIT_FUNCTION(blake3){
-REGISTER_LONG_CONSTANT("BLAKE3_OUT_LEN",
-                           BLAKE3_OUT_LEN, CONST_CS | CONST_PERSISTENT);
+PHP_MINIT_FUNCTION(blake3)
+{
+    REGISTER_LONG_CONSTANT("BLAKE3_OUT_LEN", BLAKE3_OUT_LEN, CONST_PERSISTENT);
+    return SUCCESS;
 }
 
 zend_module_entry blake3_module_entry = {
-#if ZEND_MODULE_API_NO >= 20010901
     STANDARD_MODULE_HEADER,
-#endif
     PHP_BLAKE3_NAME,
     blake3_functions,
     PHP_MINIT(blake3),
@@ -58,9 +54,7 @@ zend_module_entry blake3_module_entry = {
     NULL,
     NULL,
     NULL,
-#if ZEND_MODULE_API_NO >= 20010901
     PHP_BLAKE3_VERSION,
-#endif
     STANDARD_MODULE_PROPERTIES
 };
 
