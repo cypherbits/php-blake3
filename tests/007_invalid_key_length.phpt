@@ -1,14 +1,16 @@
 --TEST--
-blake3 with invalid key length triggers fatal error
+blake3 with invalid key length throws ValueError
 --SKIPIF--
 <?php
-if (getenv('CUSTOM_PHPT_RUNNER')) die('skip custom runner does not capture fatal');
 if (!extension_loaded('blake3')) die('skip blake3 extension required');
 ?>
 --FILE--
 <?php
-blake3('abc', 32, 'shortkey');
-echo "unreached\n";
+try {
+    blake3('abc', 32, 'shortkey');
+} catch (ValueError $e) {
+    echo get_class($e), ': ', $e->getMessage(), "\n";
+}
 ?>
---EXPECTF--
-Fatal error: BLAKE3 key length MUST be 32 bytes in %s on line %d
+--EXPECT--
+ValueError: blake3(): Argument #3 ($key) must be exactly 32 bytes long

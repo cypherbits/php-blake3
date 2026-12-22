@@ -3,7 +3,10 @@ PHP BLAKE3 Extension
 
 BLAKE3 is an improved and faster version of BLAKE2.
 
-This extension uses the official BLAKE3 C implementation, thus is single-threaded, but still faster than SHA256 or SHA512 on benchmark (PHP 7.4).
+This extension uses the official BLAKE3 C implementation. It is single-threaded,
+but still faster than SHA256 or SHA512 in the historical benchmarks below.
+
+Supported PHP versions: 8.3, 8.4, 8.5 and 8.6 (latest stable patch release of each minor).
 
 Installation (manual)
 ---------------------
@@ -24,6 +27,8 @@ extension=blake3.so
 
 You may need to restart your web server to load the extension.
 
+On Windows, build the extension with the PHP SDK (`phpize`, `configure --enable-blake3`, `nmake`). The Windows build currently uses the portable C implementation (SIMD paths are disabled).
+
 
 Usage
 ----
@@ -35,23 +40,22 @@ Usage
 **Functions:**
 
 ```php
-string blake3 ( string $str [, int $outputSize = 32, string $key, bool $rawOutput = false ] )
+string blake3 ( string $str [, int $outputSize = 32, ?string $key = null, bool $rawOutput = false ] )
 ```
 
-* $str: The string to hash
-* $outputSize: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes.
-* $key: Turns the output into a keyed hash using the specified key. It MUST be of 32 bytes long.
-* $rawOutput: If set to true, then the hash is returned in raw binary format
-
-* Return value: A hex string containing the BLAKE3 hash of the input string. Default output size: 32 bytes.
+* `$str`: The string to hash
+* `$outputSize`: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes. Throws `ValueError` if it is less than 1.
+* `$key`: Optional raw key. When provided, it turns the output into a keyed hash using the specified key. It MUST be exactly 32 bytes long; otherwise a `ValueError` is thrown. Passing `null` or omitting it produces an unkeyed hash.
+* `$rawOutput`: If set to true, then the hash is returned in raw binary format
+* Return value: A hex string (or raw binary string when `$rawOutput` is true) containing the BLAKE3 hash of the input string. Default output size: 32 bytes.
 
 ```php
-string blake3_file ( string $filename [, bool $rawOutput = false ] )
+string|false blake3_file ( string $filename [, bool $rawOutput = false ] )
 ```
 
-* $filename: The filename of the file to hash
-* $rawOutput: If set to true, then the hash is returned in raw binary format
-* Return value: A hex string containing the BLAKE3 hash of the input file
+* `$filename`: The filename of the file to hash
+* `$rawOutput`: If set to true, then the hash is returned in raw binary format
+* Return value: A hex string (or raw binary string when `$rawOutput` is true) containing the BLAKE3 hash of the input file, or `false` if the file cannot be opened or read.
 
 Examples
 --------
@@ -73,8 +77,19 @@ echo blake3('Hello world', 32, 'cae8954e7b3415ea18303db548e15207');
 
 75672fafd13480d2325914f0665795eceecad4e668d9ea2a87c40e71232a7d3a
 
+```php
+try {
+    blake3('Hello world', 0);
+} catch (ValueError $e) {
+    echo $e->getMessage(), "\n";
+}
+```
+
+blake3(): Argument #2 ($outputSize) must be greater than 0
+
 Benchmarks
 --------
+The benchmark scripts and results below are historical (PHP 7.4 and PHP 8.0).
 ```php
 <?php
 

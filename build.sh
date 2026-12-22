@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-PHP_VERSION="${PHP_VERSION:-8.5}"
+PHP_VERSION="${PHP_VERSION:-8.6}"
 DISTRO="${DISTRO:-24.04}"
 ARCH="${ARCH:-$(docker version --format '{{.Client.Arch}}')}"
 IMAGE_TAG="blake3build:php${PHP_VERSION}-${DISTRO}-${ARCH}"
