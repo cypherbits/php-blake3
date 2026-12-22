@@ -12,7 +12,7 @@ jobs:
         php: [ '8.3', '8.4', '8.5', '8.6' ]
     name: PHP ${{ matrix.php }} build & test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
