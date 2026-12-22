@@ -32,6 +32,26 @@ On Windows, build the extension with the PHP SDK (`phpize`, `configure --enable-
 Prebuilt Windows DLLs for PHP 8.3-8.6 (x64, NTS) are published on the GitHub Releases page as `blake3-windows-php<version>-nts-x64.zip`. Extract `php_blake3.dll` into PHP's `ext` directory and add `extension=blake3` to `php.ini`.
 
 
+### PHP hash extension integration
+
+The extension registers `blake3` with PHP's `hash` extension, so the standard incremental API works with unknown input sizes and streams:
+
+```php
+$ctx = hash_init('blake3');
+while (($chunk = fread($fp, 8192)) !== false && $chunk !== '') {
+    hash_update($ctx, $chunk);
+}
+echo hash_final($ctx);
+```
+
+`hash('blake3', $data)`, `hash_file('blake3', $path)`, `hash_copy($ctx)`, `hash_update_stream($ctx, $stream)` and `hash_update_file($ctx, $path)` are also available.
+
+Limitations of the `hash` extension integration:
+
+- The digest size is fixed at 32 bytes. Use `blake3($data, $outputSize)` for extended output (XOF).
+- `hash_hmac('blake3', ...)` and the `HASH_HMAC` flag compute HMAC-BLAKE3, not BLAKE3's native keyed mode. Use `blake3($data, 32, $key)` for keyed BLAKE3.
+- `HashContext` serialization is not supported for BLAKE3.
+
 Usage
 ----
 
