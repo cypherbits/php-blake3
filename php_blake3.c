@@ -4,9 +4,19 @@
 
 #include "php.h"
 #include "ext/standard/info.h"
-#include "ext/hash/php_hash.h"
 #include "blake3.h"
 #include "php_blake3.h"
+
+#if PHP_VERSION_ID >= 80600
+#define blake3_bin2hex zend_bin2hex
+#else
+#include "ext/hash/php_hash.h"
+
+static inline void blake3_bin2hex(char *out, const unsigned char *in, size_t in_len)
+{
+    php_hash_bin2hex(out, in, in_len);
+}
+#endif
 
 #define PHP_BLAKE3_NAME "BLAKE3"
 #define PHP_BLAKE3_VERSION "0.1.0"
@@ -111,7 +121,7 @@ PHP_FUNCTION(blake3)
 #endif
     } else {
         char* hex = (char*) emalloc(hashByteLength * 2 + 1);
-        php_hash_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
+        blake3_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
         hex[hashByteLength * 2] = '\0';
 
 #if ZEND_MODULE_API_NO >= 20151012
@@ -179,7 +189,7 @@ PHP_FUNCTION(blake3_file)
 #endif
     } else {
         char* hex = (char*) emalloc(hashByteLength * 2 + 1);
-        php_hash_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
+        blake3_bin2hex(hex, (unsigned char *) hashOutput, hashByteLength);
         hex[hashByteLength * 2] = '\0';
 #if ZEND_MODULE_API_NO >= 20151012
         RETVAL_STRING(hex);
