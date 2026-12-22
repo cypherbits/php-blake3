@@ -127,7 +127,7 @@ jobs:
           dpkg-deb --build --root-owner-group "${STAGING}" "${DEB_NAME}"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: php-blake3-php${{ matrix.php }}-${{ matrix.distro }}-${{ matrix.arch }}
           path: |
@@ -161,7 +161,7 @@ jobs:
         run: ./.github/scripts/package-windows-release.ps1 -PhpVersion '${{ matrix.php }}' -SourceDir artifacts -OutputDir windows-release
 
       - name: Upload Windows release artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: blake3-windows-php${{ matrix.php }}-nts-x64
           path: windows-release/blake3-windows-php${{ matrix.php }}-nts-x64.zip
