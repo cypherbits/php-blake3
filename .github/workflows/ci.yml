@@ -73,4 +73,7 @@ jobs:
           ts: nts
           args: --enable-blake3
           run-tests: true
+      - name: Package Windows release artifact
+        shell: pwsh
+        run: ./.github/scripts/package-windows-release.ps1 -PhpVersion '${{ matrix.php }}' -SourceDir artifacts -OutputDir windows-release
 
