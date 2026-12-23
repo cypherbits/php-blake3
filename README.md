@@ -66,8 +66,8 @@ string blake3 ( string $str [, int $outputSize = 32, ?string $key = null, bool $
 ```
 
 * `$str`: The string to hash
-* `$outputSize`: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes. Throws `ValueError` if it is less than 1.
-* `$key`: Optional raw key. When provided, it turns the output into a keyed hash using the specified key. It MUST be exactly 32 bytes long; otherwise a `ValueError` is thrown. Passing `null` or omitting it produces an unkeyed hash.
+* `$outputSize`: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes. Throws `ValueError` if it is less than 1 or too large to fit in a PHP string. The whole output is allocated in memory (twice the output size for hex output).
+* `$key`: Optional raw key. When provided, it turns the output into a keyed hash using the specified key. It MUST be exactly 32 bytes long; otherwise a `ValueError` is thrown. Passing `null` or omitting it produces an unkeyed hash; an empty string is not a valid key.
 * `$rawOutput`: If set to true, then the hash is returned in raw binary format
 * Return value: A hex string (or raw binary string when `$rawOutput` is true) containing the BLAKE3 hash of the input string. Default output size: 32 bytes.
 

@@ -113,7 +113,7 @@ static void blake3_return_hash(zval *return_value, const unsigned char *hash,
         return;
     }
 
-    zend_string *hex = zend_string_alloc(hash_len * 2, 0);
+    zend_string *hex = zend_string_safe_alloc(hash_len, 2, 0, 0);
     blake3_bin2hex(ZSTR_VAL(hex), hash, hash_len);
     ZSTR_VAL(hex)[hash_len * 2] = '\0';
     ZVAL_NEW_STR(return_value, hex);
@@ -141,14 +141,19 @@ PHP_FUNCTION(blake3)
         RETURN_THROWS();
     }
 
-    if (key_len != 0 && key_len != BLAKE3_KEY_LEN) {
+    if ((size_t) output_len > ZSTR_MAX_LEN / 2) {
+        zend_argument_value_error(2, "is too large");
+        RETURN_THROWS();
+    }
+
+    if (key != NULL && key_len != BLAKE3_KEY_LEN) {
         zend_argument_value_error(3, "must be exactly %d bytes long", BLAKE3_KEY_LEN);
         RETURN_THROWS();
     }
 
     unsigned char *hash = emalloc((size_t) output_len);
     blake3_hasher hasher;
-    if (key_len == BLAKE3_KEY_LEN) {
+    if (key != NULL) {
         blake3_hasher_init_keyed(&hasher, (const uint8_t *) key);
     } else {
         blake3_hasher_init(&hasher);
