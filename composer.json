@@ -3,7 +3,7 @@
   "description": "BLAKE3 hashing algorithm PHP extension (native C, SIMD) for fast cryptographic hashing.",
   "keywords": ["blake3", "hash", "crypto", "php-extension", "simd"],
   "homepage": "https://github.com/cypherbits/php-blake3",
-  "license": "MIT",
+  "license": ["MIT", "CC0-1.0", "Apache-2.0"],
   "type": "php-ext",
   "support": {
     "issues": "https://github.com/cypherbits/php-blake3/issues",
