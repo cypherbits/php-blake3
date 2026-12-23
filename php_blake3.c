@@ -147,12 +147,14 @@ PHP_FUNCTION(blake3)
     }
 
     unsigned char *hash = emalloc((size_t) output_len);
-    int result = blake3(hash, (size_t) output_len, data, data_len, key, key_len);
-    if (result != 0) {
-        efree(hash);
-        zend_value_error("Failed to generate BLAKE3 hash");
-        RETURN_THROWS();
+    blake3_hasher hasher;
+    if (key_len == BLAKE3_KEY_LEN) {
+        blake3_hasher_init_keyed(&hasher, (const uint8_t *) key);
+    } else {
+        blake3_hasher_init(&hasher);
     }
+    blake3_hasher_update(&hasher, data, data_len);
+    blake3_hasher_finalize(&hasher, hash, (size_t) output_len);
 
     blake3_return_hash(return_value, hash, (size_t) output_len, raw_output);
     efree(hash);
