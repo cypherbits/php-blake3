@@ -3,5 +3,32 @@ ARG_ENABLE('blake3', 'blake3 support', 'no');
 if (PHP_BLAKE3 != 'no') {
 	AC_DEFINE('HAVE_BLAKE3', 1, 'blake3 support enabled');
 
-	EXTENSION('blake3', 'php_blake3.c blake3.c blake3_dispatch.c blake3_portable.c', true, '/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1 /DBLAKE3_NO_SSE2 /DBLAKE3_NO_SSE41 /DBLAKE3_NO_AVX2 /DBLAKE3_NO_AVX512');
+	var blake3_cflags = '/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1';
+	var blake3_use_asm = false;
+
+	if (TARGET_ARCH == 'x64') {
+		var blake3_assembler = PATH_PROG('ML64');
+		if (blake3_assembler) {
+			blake3_use_asm = true;
+			DEFINE('BLAKE3_ML64', blake3_assembler);
+		} else {
+			WARNING('ML64 was not found; building BLAKE3 with portable code only');
+		}
+	}
+
+	if (blake3_use_asm) {
+		EXTENSION('blake3', 'php_blake3.c blake3.c blake3_dispatch.c blake3_portable.c', true, blake3_cflags);
+
+		var blake3_asm_objs =
+			'$(BUILD_DIR)\\blake3_sse2_x86-64_windows_msvc.obj ' +
+			'$(BUILD_DIR)\\blake3_sse41_x86-64_windows_msvc.obj ' +
+			'$(BUILD_DIR)\\blake3_avx2_x86-64_windows_msvc.obj ' +
+			'$(BUILD_DIR)\\blake3_avx512_x86-64_windows_msvc.obj';
+		ADD_FLAG('LIBS_BLAKE3', blake3_asm_objs);
+		ADD_FLAG('DEPS_BLAKE3', blake3_asm_objs);
+		ADD_MAKEFILE_FRAGMENT();
+	} else {
+		blake3_cflags += ' /DBLAKE3_NO_SSE2 /DBLAKE3_NO_SSE41 /DBLAKE3_NO_AVX2 /DBLAKE3_NO_AVX512 /DBLAKE3_USE_NEON=0';
+		EXTENSION('blake3', 'php_blake3.c blake3.c blake3_dispatch.c blake3_portable.c', true, blake3_cflags);
+	}
 }
