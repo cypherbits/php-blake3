@@ -18,7 +18,7 @@ static inline void blake3_bin2hex(char *out, const unsigned char *in, size_t in_
 #endif
 
 #define PHP_BLAKE3_NAME "BLAKE3"
-#define PHP_BLAKE3_VERSION "0.1.0"
+#define PHP_BLAKE3_VERSION "2026.12.23.1"
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_blake3, 0, 1, IS_STRING, 0)
     ZEND_ARG_TYPE_INFO(0, str, IS_STRING, 0)

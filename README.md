@@ -6,6 +6,9 @@ BLAKE3 is an improved and faster version of BLAKE2.
 This extension uses the official BLAKE3 C implementation. It is single-threaded,
 but still faster than SHA256 or SHA512 in the historical benchmarks below.
 
+The vendored BLAKE3 C sources are from upstream BLAKE3 1.8.9 plus commit
+`5598db5`.
+
 Supported PHP versions: 8.3, 8.4, 8.5 and 8.6 (latest stable patch release of each minor).
 
 Installation (manual)
@@ -207,6 +210,13 @@ More Info
 ---------
 https://github.com/BLAKE3-team/BLAKE3
 
+Licensing
+---------
+The PHP extension glue is licensed under the MIT License (see `LICENSE`).
+The vendored BLAKE3 C sources retain their upstream licensing: CC0 1.0
+Universal (`LICENSE_CC0`), Apache License 2.0 (`LICENSE_A2`), and Apache
+License 2.0 with LLVM exceptions (`LICENSE_A2LLVM`).
+
 Donate
 ------
 
@@ -217,7 +227,7 @@ Monero: `4BCveGZaPM7FejGkhFyHgtjVXZw52RrYxKs7znZdmnWLfB3xDKAW6SkYZPpNhqBvJA8crE8
 Packagist & PIE Installation
 ----------------------------
 
-This extension ships with a `composer.json` compatible with PIE. Once the repository is published on Packagist (for example as `cypherbits/php-blake3` and tagged, e.g. `v0.1.0`), you can install it with PIE:
+This extension ships with a `composer.json` compatible with PIE. Once the repository is published on Packagist (for example as `cypherbits/php-blake3` and tagged, e.g. `v2026.12.23.1`), you can install it with PIE:
 
 ```sh
 pie install cypherbits/php-blake3 --enable-blake3
@@ -235,7 +245,7 @@ You can still install it manually without PIE using the steps in the "Installati
 
 Publishing to Packagist
 -----------------------
-1. Create a tag, for example: `git tag v0.1.0 && git push --tags`.
+1. Create a tag, for example: `git tag v2026.12.23.1 && git push --tags`.
 2. Go to https://packagist.org/packages/submit and submit `https://github.com/cypherbits/php-blake3`.
 3. Optionally configure auto-updates for GitHub so new tags are picked up automatically.
 4. Test in a clean project using PIE: `pie install cypherbits/php-blake3 --enable-blake3`.
