@@ -6,6 +6,9 @@ BLAKE3 is an improved and faster version of BLAKE2.
 This extension uses the official BLAKE3 C implementation. It is single-threaded,
 but still faster than SHA256 or SHA512 in the historical benchmarks below.
 
+The vendored BLAKE3 C sources are from upstream BLAKE3 1.8.9 plus commit
+`5598db5`.
+
 Supported PHP versions: 8.3, 8.4, 8.5 and 8.6 (latest stable patch release of each minor).
 
 Installation (manual)
@@ -27,7 +30,7 @@ extension=blake3.so
 
 You may need to restart your web server to load the extension.
 
-On Windows, build the extension with the PHP SDK (`phpize`, `configure --enable-blake3`, `nmake`). The Windows build currently uses the portable C implementation (SIMD paths are disabled).
+On Windows, build the extension with the PHP SDK (`phpize`, `configure --enable-blake3`, `nmake`). Windows x64 builds use the BLAKE3 SIMD assembly paths (SSE2, SSE4.1, AVX2 and AVX-512 with runtime CPU dispatch). Other Windows architectures, or builds where `ML64` is unavailable, fall back to the portable C implementation.
 
 Prebuilt Windows DLLs for PHP 8.3-8.6 (x64, NTS) are published on the GitHub Releases page as `blake3-windows-php<version>-nts-x64.zip`. Extract `php_blake3.dll` into PHP's `ext` directory and add `extension=blake3` to `php.ini`.
 
@@ -66,8 +69,8 @@ string blake3 ( string $str [, int $outputSize = 32, ?string $key = null, bool $
 ```
 
 * `$str`: The string to hash
-* `$outputSize`: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes. Throws `ValueError` if it is less than 1.
-* `$key`: Optional raw key. When provided, it turns the output into a keyed hash using the specified key. It MUST be exactly 32 bytes long; otherwise a `ValueError` is thrown. Passing `null` or omitting it produces an unkeyed hash.
+* `$outputSize`: The length of the output hash in bytes (must be >= 1). BLAKE3 supports extendable output so larger values are allowed; the default is 32 bytes. Throws `ValueError` if it is less than 1 or too large to fit in a PHP string. The whole output is allocated in memory (twice the output size for hex output).
+* `$key`: Optional raw key. When provided, it turns the output into a keyed hash using the specified key. It MUST be exactly 32 bytes long; otherwise a `ValueError` is thrown. Passing `null` or omitting it produces an unkeyed hash; an empty string is not a valid key.
 * `$rawOutput`: If set to true, then the hash is returned in raw binary format
 * Return value: A hex string (or raw binary string when `$rawOutput` is true) containing the BLAKE3 hash of the input string. Default output size: 32 bytes.
 
@@ -207,6 +210,13 @@ More Info
 ---------
 https://github.com/BLAKE3-team/BLAKE3
 
+Licensing
+---------
+The PHP extension glue is licensed under the MIT License (see `LICENSE`).
+The vendored BLAKE3 C sources retain their upstream licensing: CC0 1.0
+Universal (`LICENSE_CC0`), Apache License 2.0 (`LICENSE_A2`), and Apache
+License 2.0 with LLVM exceptions (`LICENSE_A2LLVM`).
+
 Donate
 ------
 
@@ -217,7 +227,7 @@ Monero: `4BCveGZaPM7FejGkhFyHgtjVXZw52RrYxKs7znZdmnWLfB3xDKAW6SkYZPpNhqBvJA8crE8
 Packagist & PIE Installation
 ----------------------------
 
-This extension ships with a `composer.json` compatible with PIE. Once the repository is published on Packagist (for example as `cypherbits/php-blake3` and tagged, e.g. `v0.1.0`), you can install it with PIE:
+This extension ships with a `composer.json` compatible with PIE. Once the repository is published on Packagist (for example as `cypherbits/php-blake3` and tagged, e.g. `v2026.12.23.1`), you can install it with PIE:
 
 ```sh
 pie install cypherbits/php-blake3 --enable-blake3
@@ -235,7 +245,7 @@ You can still install it manually without PIE using the steps in the "Installati
 
 Publishing to Packagist
 -----------------------
-1. Create a tag, for example: `git tag v0.1.0 && git push --tags`.
+1. Create a tag, for example: `git tag v2026.12.23.1 && git push --tags`.
 2. Go to https://packagist.org/packages/submit and submit `https://github.com/cypherbits/php-blake3`.
 3. Optionally configure auto-updates for GitHub so new tags are picked up automatically.
 4. Test in a clean project using PIE: `pie install cypherbits/php-blake3 --enable-blake3`.

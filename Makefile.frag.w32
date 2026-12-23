@@ -1,0 +1,11 @@
+$(BUILD_DIR)\blake3_sse2_x86-64_windows_msvc.obj: blake3_sse2_x86-64_windows_msvc.asm
+	"$(BLAKE3_ML64)" /nologo /c /Fo$(BUILD_DIR)\blake3_sse2_x86-64_windows_msvc.obj blake3_sse2_x86-64_windows_msvc.asm
+
+$(BUILD_DIR)\blake3_sse41_x86-64_windows_msvc.obj: blake3_sse41_x86-64_windows_msvc.asm
+	"$(BLAKE3_ML64)" /nologo /c /Fo$(BUILD_DIR)\blake3_sse41_x86-64_windows_msvc.obj blake3_sse41_x86-64_windows_msvc.asm
+
+$(BUILD_DIR)\blake3_avx2_x86-64_windows_msvc.obj: blake3_avx2_x86-64_windows_msvc.asm
+	"$(BLAKE3_ML64)" /nologo /c /Fo$(BUILD_DIR)\blake3_avx2_x86-64_windows_msvc.obj blake3_avx2_x86-64_windows_msvc.asm
+
+$(BUILD_DIR)\blake3_avx512_x86-64_windows_msvc.obj: blake3_avx512_x86-64_windows_msvc.asm
+	"$(BLAKE3_ML64)" /nologo /c /Fo$(BUILD_DIR)\blake3_avx512_x86-64_windows_msvc.obj blake3_avx512_x86-64_windows_msvc.asm
