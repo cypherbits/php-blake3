@@ -6,11 +6,13 @@ on:
 
 jobs:
   build-test:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
         php: [ '8.3', '8.4', '8.5', '8.6' ]
-    name: PHP ${{ matrix.php }} build & test
+    name: PHP ${{ matrix.php }} build & test (${{ matrix.os }})
     steps:
       - uses: actions/checkout@v7
       - name: Setup PHP
